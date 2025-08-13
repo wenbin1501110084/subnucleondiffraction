@@ -74,6 +74,7 @@ int main(int argc, char* argv[])
     int A=1;
 //    DGLAPDist *gd=0;  // Initialized and used if we have nucleus consisting of ipsatnucleons
     int he3_id=-1;   // Used to set He3 configuration
+    int angle_dependence = 0;
     double mint=0;
     double maxt=1.5;
     double tstep=0.1;
@@ -338,6 +339,8 @@ int main(int argc, char* argv[])
         }
         else if (string(argv[i])=="-He3")
             he3_id = StrToInt(argv[i+1]);
+        else if (string(argv[i])=="-Pol")
+            angle_dependence = StrToInt(argv[i+1]);
         else if (string(argv[i])=="-rng_offset")
             rng_offset = StrToInt(argv[i+1]);
         else if (string(argv[i])=="-mint")
@@ -588,23 +591,44 @@ int main(int argc, char* argv[])
                 MCINTPOINTS = MCpoints(t);
             
             cout.precision(5);
-            double trans_r = diff.ScatteringAmplitude(xpom, Qsqr, t, T);
-            double trans_i = 0;
-            if (!only_real_part)
-                trans_i = diff.ScatteringAmplitude(xpom, Qsqr, t, T, false); // note: last argument is real_part, false=imag part
+            double Delta_theta = 0.0;
+            if (angle_dependence == 0) { 
+                double trans_r = diff.ScatteringAmplitude(xpom, Qsqr, t, Delta_theta, T);
+                double trans_i = 0;
+                if (!only_real_part)
+                    trans_i = diff.ScatteringAmplitude(xpom, Qsqr, t, Delta_theta, T,  false); // note: last argument is real_part, false=imag part
 
-            double lng_r = 0;
-            if (Qsqr > 0)
-                lng_r = diff.ScatteringAmplitude(xpom, Qsqr, t, L);
-            double lng_i = 0;
-            if (Qsqr > 0 and !only_real_part)
-                lng_i = diff.ScatteringAmplitude(xpom, Qsqr, t, L, false);
+                double lng_r = 0;
+                if (Qsqr > 0)
+                    lng_r = diff.ScatteringAmplitude(xpom, Qsqr, t, Delta_theta, L);
+                double lng_i = 0;
+                if (Qsqr > 0 and !only_real_part)
+                    lng_i = diff.ScatteringAmplitude(xpom, Qsqr, t, Delta_theta, L,  false);
 
-            cout << t << " ";
-            cout.precision(10);
-            cout << trans_r  << " " << trans_i << " " << lng_r << " " << lng_i << endl;
-            
+                cout << t << " ";
+                cout.precision(10);
+                cout << trans_r  << " " << trans_i << " " << lng_r << " " << lng_i << endl;
+            } else {
+                cout << t << " ";
+                for (int itheta=0; itheta<=5; itheta++) {
+                    Delta_theta = itheta * M_PI/10.;
+                    double trans_r = diff.ScatteringAmplitude(xpom, Qsqr, t, Delta_theta, T);
+                    double trans_i = 0;
+                    if (!only_real_part)
+                        trans_i = diff.ScatteringAmplitude(xpom, Qsqr, t, Delta_theta, T,  false); // note: last argument is real_part, false=imag part
 
+                    double lng_r = 0;
+                    if (Qsqr > 0)
+                        lng_r = diff.ScatteringAmplitude(xpom, Qsqr, t, Delta_theta, L);
+                    double lng_i = 0;
+                    if (Qsqr > 0 and !only_real_part)
+                        lng_i = diff.ScatteringAmplitude(xpom, Qsqr, t, Delta_theta, L,  false);
+                    
+                        cout.precision(8);
+                        cout << trans_r  << " " << trans_i << " " << lng_r << " " << lng_i << " ";
+                }
+            }
+            cout << endl;
             // Larger t step probably useful at large t
             /*
             if (t>0.08)
@@ -705,8 +729,8 @@ int main(int argc, char* argv[])
         cout << "#Maxr = " << f2.MaxR() << endl;
         // Use the fact that photon-proton cross section is just diffractive amplitude at t=0
         // Note* 4pi, as convention in BoostedGaussian and VirtualPhoton classes are different!!!
-        double xs_t = f2.ScatteringAmplitude(xbj, Qsqr, 0, T);
-        double xs_l = f2.ScatteringAmplitude(xbj, Qsqr, 0, L);
+        double xs_t = f2.ScatteringAmplitude(xbj, Qsqr, 0.0, 0,  T);
+        double xs_l = f2.ScatteringAmplitude(xbj, Qsqr, 0.0, 0,  L);
         double structurefun = Qsqr/(4.0*SQR(M_PI)*ALPHA_e)*(xs_l+xs_t);
         double fl_light =Qsqr/(4.0*SQR(M_PI)*ALPHA_e)*xs_l;
         
@@ -721,8 +745,8 @@ int main(int argc, char* argv[])
         if (xbj_c < 0.01 or true)
         {
             cout << "# Quarks: " << ((VirtualPhoton*)photon)->GetParamString() << endl;
-            xs_t_c = f2.ScatteringAmplitude(xbj_c, Qsqr, 0, T);
-            xs_l_c = f2.ScatteringAmplitude(xbj_c, Qsqr, 0, L);
+            xs_t_c = f2.ScatteringAmplitude(xbj_c, Qsqr, 0.0, 0,  T);
+            xs_l_c = f2.ScatteringAmplitude(xbj_c, Qsqr, 0.0, 0,  L);
             structurefun_c = Qsqr/(4.0*SQR(M_PI)*ALPHA_e)*(xs_l_c+xs_t_c);
             fl_c =Qsqr/(4.0*SQR(M_PI)*ALPHA_e)*(xs_l_c);
         }
@@ -737,8 +761,8 @@ int main(int argc, char* argv[])
         if (xbj_b < 0.01 and false)
         {
             cout << "# Quarks: " << ((VirtualPhoton*)photon)->GetParamString() << endl;
-            xs_t_b = f2.ScatteringAmplitude(xbj_b, Qsqr, 0, T);
-            xs_l_b = f2.ScatteringAmplitude(xbj_b, Qsqr, 0, L);
+            xs_t_b = f2.ScatteringAmplitude(xbj_b, Qsqr, 0.0, 0,  T);
+            xs_l_b = f2.ScatteringAmplitude(xbj_b, Qsqr, 0.0, 0,  L);
             structurefun_b = Qsqr/(4.0*SQR(M_PI)*ALPHA_e)*(xs_l_b+xs_t_b);
             fl_b =Qsqr/(4.0*SQR(M_PI)*ALPHA_e)*(xs_l_c);
         }

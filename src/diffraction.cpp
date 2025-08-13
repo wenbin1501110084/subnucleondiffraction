@@ -100,12 +100,13 @@ struct Inthelper_amplitude
     double theta_b;
     double z;
     bool real_part;
+    double theta_DeltaT;
     Polarization polarization;
 };
 
 double Inthelperf_amplitude_mc( double *vec, size_t dim, void* par);
 
-double Diffraction::ScatteringAmplitude(double xpom, double Qsqr, double t, Polarization pol, bool real_part)
+double Diffraction::ScatteringAmplitude(double xpom, double Qsqr, double t, double theta_DeltaT, Polarization pol,  bool real_part)
 {
     Inthelper_amplitude helper;
     helper.diffraction = this;
@@ -114,6 +115,7 @@ double Diffraction::ScatteringAmplitude(double xpom, double Qsqr, double t, Pola
     helper.t = t;
     helper.polarization=pol;
     helper.real_part = real_part;
+    helper.theta_DeltaT = theta_DeltaT;
 
     
     
@@ -287,7 +289,7 @@ double Inthelperf_amplitude_mc( double *vec, size_t dim, void* par)
     if (!FACTORIZE_ZINT)
         z = vec[4];
         
-    return helper->diffraction->ScatteringAmplitudeIntegrand(helper->xpom, helper->Qsqr, helper->t, helper->r, helper->theta_r, helper->b, helper->theta_b, z, helper->polarization, helper->real_part);
+    return helper->diffraction->ScatteringAmplitudeIntegrand(helper->xpom, helper->Qsqr, helper->t, helper->r, helper->theta_r, helper->b, helper->theta_b, z, helper->theta_DeltaT, helper->polarization, helper->real_part);
     
     /*
     gsl_integration_workspace *w = gsl_integration_workspace_alloc(ZINT_INTERVALS);
@@ -328,12 +330,12 @@ double Inthelperf_amplitude_z(double z, void* p)
 {
     Inthelper_amplitude *helper = (Inthelper_amplitude*)p;
     
-    return helper->diffraction->ScatteringAmplitudeIntegrand(helper->xpom, helper->Qsqr, helper->t, helper->r, helper->theta_r, helper->b, helper->theta_b, z);
+    return helper->diffraction->ScatteringAmplitudeIntegrand(helper->xpom, helper->Qsqr, helper->t, helper->r, helper->theta_r, helper->b, helper->theta_b, z, helper->theta_DeltaT);
 }
 
 double Diffraction::ScatteringAmplitudeIntegrand(
     double xpom, double Qsqr, double t, double r, double theta_r,
-    double b, double theta_b, double z, Polarization pol, bool real_part) {
+    double b, double theta_b, double z, double theta_DeltaT, Polarization pol, bool real_part) {
 
     // Recall quark and gluon positions:
     // Quark: b + zr
@@ -386,7 +388,7 @@ double Diffraction::ScatteringAmplitudeIntegrand(
         // This integrand is now not integrated over z
         std::complex<double> exponent(1, 0);
         if (delta > 0) {
-            exponent = std::exp( -imag* ( b*delta*std::cos(theta_b) - (0.5 - z)*r*delta*std::cos(theta_r)  )  );
+            exponent = std::exp( -imag* ( b*delta*std::cos(theta_b - theta_DeltaT) - (0.5 - z)*r*delta*std::cos(theta_r - theta_DeltaT)  )  );
         }
 
         result *= amp * exponent;

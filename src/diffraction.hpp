@@ -18,9 +18,9 @@ public:
     Diffraction(DipoleAmplitude& dipole_, WaveFunction& wavef_);
     
     // Calculate amplitude A, this will later be averaged and squared
-    double ScatteringAmplitude(double xpom, double Qsqr, double t,Polarization pol=T, bool real_part=true);
+    double ScatteringAmplitude(double xpom, double Qsqr, double t, double theta_DeltaT, Polarization pol=T,  bool real_part=true);
     double ScatteringAmplitudeF(double xpom, double Qsqr, double b, Polarization pol=T, bool real_part=true);
-    double ScatteringAmplitudeIntegrand(double xpom, double Qsqr, double t, double r, double theta_r, double b, double theta_b, double z, Polarization pol=T, bool real_part=true);
+    double ScatteringAmplitudeIntegrand(double xpom, double Qsqr, double t, double r, double theta_r, double b, double theta_b, double z, double theta_DeltaT, Polarization pol=T, bool real_part=true);
     double ScatteringAmplitudeIntegrand2(
     double xpom, double Qsqr, double r, double theta_r,
     double b, double theta_b, double z, Polarization pol, bool real_part); 
